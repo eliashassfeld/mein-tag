@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mein Tag</title>
+<meta name="theme-color" content="#f6f4ef">
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --card: #ffffff;
+    --ink: #1f2328;
+    --muted: #6b7078;
+    --line: #e4e1d8;
+    --accent: #2f6f4f;
+    --accent-soft: #e3efe8;
+    --on-accent: #ffffff;
+    --stop: #b4432f;
+    --stop-soft: #f7e4df;
+    --warn: #9a6a00;
+    --warn-soft: #fbf1d6;
+    --radius: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #16181b;
+      --card: #1f2226;
+      --ink: #e8e6e1;
+      --muted: #9a9ea5;
+      --line: #30343a;
+      --accent: #6cc093;
+      --accent-soft: #23362c;
+      --on-accent: #10261a;
+      --stop: #e2735f;
+      --stop-soft: #3a2521;
+      --warn: #e0b54a;
+      --warn-soft: #3a321d;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px; }
+  header { margin-bottom: 20px; }
+  header h1 { font-size: 28px; margin: 0; letter-spacing: -0.02em; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .card h2 {
+    font-size: 13px; text-transform: uppercase; letter-spacing: .08em;
+    color: var(--muted); margin: 0 0 14px; font-weight: 600;
+    display: flex; justify-content: space-between; align-items: baseline;
+  }
+  .card h2 span { text-transform: none; letter-spacing: 0; font-weight: 500; }
+
+  /* Timer */
+  .timer { text-align: center; }
+  .clock {
+    font-size: 64px; font-weight: 600; font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em; margin: 4px 0 2px;
+  }
+  .now-doing { color: var(--muted); min-height: 1.4em; margin-bottom: 14px; }
+  .now-doing b { color: var(--ink); }
+  .activity-row { display: flex; gap: 8px; margin-bottom: 10px; }
+  input[type=text], input[type=time], input[type=number] {
+    font: inherit; color: var(--ink); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+    width: 100%;
+  }
+  input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 16px; }
+  .chip {
+    font: inherit; font-size: 14px; border: 1px solid var(--line); background: transparent;
+    color: var(--ink); border-radius: 999px; padding: 5px 12px; cursor: pointer;
+  }
+  .chip:hover { border-color: var(--accent); }
+  .big-btn {
+    font: inherit; font-size: 20px; font-weight: 600; border: 0; cursor: pointer;
+    width: 100%; padding: 16px; border-radius: 12px; color: var(--on-accent); background: var(--accent);
+  }
+  .big-btn:disabled { opacity: .35; cursor: not-allowed; }
+  .big-btn.stop { background: var(--stop); color: #fff; }
+  .hint { font-size: 14px; color: var(--muted); margin-top: 10px; min-height: 1.2em; }
+  .banner {
+    border-radius: 10px; padding: 10px 12px; font-size: 14px; margin-bottom: 14px; text-align: left;
+  }
+  .banner.warn { background: var(--warn-soft); color: var(--warn); }
+  .banner.ok { background: var(--accent-soft); color: var(--accent); }
+  .banner.bad { background: var(--stop-soft); color: var(--stop); }
+
+  .total-row { display: flex; justify-content: space-between; font-size: 15px; margin-top: 18px; }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin-top: 6px; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+  .bar.over > div { background: var(--stop); }
+
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li {
+    display: flex; align-items: center; gap: 10px; padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  ul.list li:last-child { border-bottom: 0; }
+  .grow { flex: 1; min-width: 0; }
+  .meta { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .x {
+    border: 0; background: transparent; color: var(--muted); cursor: pointer;
+    font-size: 18px; line-height: 1; padding: 4px 6px; border-radius: 6px;
+  }
+  .x:hover { color: var(--stop); background: var(--stop-soft); }
+  .empty { color: var(--muted); font-size: 14px; padding: 6px 0; }
+
+  /* Goals */
+  .goal input[type=checkbox] { width: 22px; height: 22px; accent-color: var(--accent); cursor: pointer; flex: none; }
+  .goal.done .grow { color: var(--muted); text-decoration: line-through; }
+  .tag { font-size: 11px; color: var(--muted); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; margin-left: 6px; }
+  .add-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .add-row input[type=text] { flex: 1; min-width: 180px; }
+  .btn {
+    font: inherit; border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    border-radius: 10px; padding: 10px 14px; cursor: pointer; white-space: nowrap;
+  }
+  .btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .btn:hover { border-color: var(--accent); }
+  label.inline { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--muted); }
+
+  /* Week */
+  .week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; }
+  .day { text-align: center; font-size: 12px; color: var(--muted); }
+  .day .col { height: 110px; display: flex; align-items: flex-end; justify-content: center; }
+  .day .fill { width: 70%; max-width: 36px; background: var(--accent); border-radius: 6px 6px 2px 2px; min-height: 2px; }
+  .day .fill.over { background: var(--stop); }
+  .day .val { color: var(--ink); font-variant-numeric: tabular-nums; margin-top: 4px; }
+  .day.today .lbl { color: var(--ink); font-weight: 600; }
+  .dots { margin-top: 2px; letter-spacing: 1px; }
+
+  details summary { cursor: pointer; color: var(--muted); font-size: 14px; }
+  .settings { display: grid; gap: 12px; margin-top: 14px; }
+  .settings label { display: grid; gap: 4px; font-size: 14px; color: var(--muted); }
+  .settings .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .plan { display: grid; grid-template-columns: 1fr 1fr; gap: 0 28px; }
+  .plan-col + .plan-col { border-left: 1px solid var(--line); padding-left: 28px; }
+  @media (max-width: 640px) {
+    .plan { grid-template-columns: 1fr; }
+    .plan-col + .plan-col { border-left: 0; padding-left: 0; border-top: 1px solid var(--line); padding-top: 18px; margin-top: 18px; }
+  }
+  .plan .add-row input[type=text] { min-width: 0; }
+  .plan .add-row .btn { padding: 10px 14px; }
+  .link-btn { font: inherit; font-size: 14px; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 8px 0 0; text-align: left; }
+  .link-btn:hover { text-decoration: underline; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 id="hello">Mein Tag</h1>
+    <p id="today-label"></p>
+  </header>
+
+  <!-- Jahr & Woche -->
+  <section class="card plan">
+    <div class="plan-col">
+      <h2>Dieses Jahr <span id="year-label"></span></h2>
+      <ul class="list" id="year-goals"></ul>
+      <form class="add-row" id="year-form">
+        <input type="text" id="year-input" placeholder="Neues Jahresziel" maxlength="120" autocomplete="off">
+        <button class="btn primary" type="submit">+</button>
+      </form>
+    </div>
+    <div class="plan-col">
+      <h2>Diese Woche <span id="week-label"></span></h2>
+      <ul class="list" id="week-goals"></ul>
+      <form class="add-row" id="week-form">
+        <input type="text" id="week-input" placeholder="Neues Wochenziel" maxlength="120" autocomplete="off">
+        <button class="btn primary" type="submit">+</button>
+      </form>
+      <button class="link-btn" id="copy-week" type="button" hidden></button>
+    </div>
+  </section>
+
+  <!-- Bildschirmzeit -->
+  <section class="card timer">
+    <h2>Bildschirmzeit <span id="limit-label"></span></h2>
+    <div id="screenfree-banner"></div>
+    <div class="clock" id="clock">0:00:00</div>
+    <div class="now-doing" id="now-doing">Kein Timer läuft</div>
+
+    <div id="start-area">
+      <div class="activity-row">
+        <input type="text" id="activity" placeholder="Was willst du machen? (z. B. YouTube)" maxlength="60" autocomplete="off">
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <button class="big-btn" id="toggle" disabled>Start</button>
+    <div class="hint" id="hint">Erst eintragen, was du vorhast – dann starten.</div>
+
+    <div class="total-row"><span>Heute gesamt</span><b id="total-today">0 min</b></div>
+    <div class="bar" id="limit-bar"><div></div></div>
+  </section>
+
+  <!-- Heutige Sitzungen -->
+  <section class="card">
+    <h2>Heute am Bildschirm <span id="session-count"></span></h2>
+    <ul class="list" id="sessions"></ul>
+  </section>
+
+  <!-- Ziele -->
+  <section class="card">
+    <h2>Tagesziele <span id="goal-progress"></span></h2>
+    <ul class="list" id="goals"></ul>
+    <form class="add-row" id="goal-form">
+      <input type="text" id="goal-input" placeholder="Neues Ziel, z. B. 30 Min. spazieren" maxlength="100" autocomplete="off">
+      <label class="inline"><input type="checkbox" id="goal-daily" checked> jeden Tag</label>
+      <button class="btn primary" type="submit">Hinzufügen</button>
+    </form>
+  </section>
+
+  <!-- Woche -->
+  <section class="card">
+    <h2>Letzte 7 Tage <span>Bildschirmzeit · Ziele</span></h2>
+    <div class="week" id="week"></div>
+  </section>
+
+  <!-- Einstellungen -->
+  <section class="card">
+    <details>
+      <summary>Einstellungen &amp; Daten</summary>
+      <div class="settings">
+        <label>Bildschirmfrei ab (abends)
+          <input type="time" id="set-from">
+        </label>
+        <label>Bildschirmfrei bis (morgens)
+          <input type="time" id="set-until">
+        </label>
+        <label>Tageslimit Bildschirmzeit (Minuten, 0 = kein Limit)
+          <input type="number" id="set-limit" min="0" step="5">
+        </label>
+        <label>Schnellauswahl (mit Komma getrennt)
+          <input type="text" id="set-chips">
+        </label>
+        <div class="btns">
+          <button class="btn" id="export">Daten exportieren</button>
+          <button class="btn" id="import">Daten importieren</button>
+          <input type="file" id="import-file" accept="application/json" hidden>
+        </div>
+        <p class="meta">Deine Daten bleiben nur in diesem Browser gespeichert. Mit „Exportieren“ kannst du sie sichern oder auf ein anderes Gerät mitnehmen.</p>
+      </div>
+    </details>
+  </section>
+
+  <footer>Ein Tag nach dem anderen.</footer>
+</main>
+
+<script>
+(() => {
+  const KEY = 'mein-tag-v1';
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Daten ----------
+  const defaults = () => ({
+    goals: [
+      { id: uid(), text: 'Kein Bildschirm nach 23 Uhr', daily: true, from: dayKey(new Date()) },
+    ],
+    checks: {},          // { '2026-12-15': { goalId: true } }
+    yearGoals: {},       // { '2026': [{ id, text, done }] }
+    weekGoals: {},       // { '2026-W51': [{ id, text, done }] }
+    sessions: [],        // { id, activity, start, end }
+    running: null,       // { activity, start }
+    settings: {
+      nightFrom: '23:00',
+      nightUntil: '06:00',
+      dailyLimitMin: 120,
+      chips: ['YouTube', 'Netflix', 'Social Media', 'Gaming', 'Arbeit', 'Lernen'],
+    },
+  });
+
+  function uid() { return Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function dayKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function dayStart(key) { const [y, m, d] = key.split('-').map(Number); return new Date(y, m - 1, d).getTime(); }
+  function addDays(key, n) { const d = new Date(dayStart(key)); d.setDate(d.getDate() + n); return dayKey(d); }
+
+  // ISO-Kalenderwoche
+  function isoWeek(date) {
+    const t = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const wd = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - wd);
+    const y = t.getUTCFullYear();
+    const w = Math.ceil(((t - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7);
+    return { w, key: y + '-W' + pad(w) };
+  }
+  function weekRange(date) {
+    const mon = new Date(date.getFullYear(), date.getMonth(), date.getDate() - ((date.getDay() + 6) % 7));
+    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
+    const f = (d, m) => d.toLocaleDateString('de-DE', m ? { day: 'numeric', month: 'short' } : { day: 'numeric' }) ;
+    return (mon.getMonth() === sun.getMonth() ? f(mon) + '.' : f(mon, true)) + ' – ' + f(sun, true);
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(KEY);
+      if (!raw) return defaults();
+      const data = JSON.parse(raw);
+      const def = defaults();
+      return { ...def, ...data, settings: { ...def.settings, ...(data.settings || {}) } };
+    } catch { return defaults(); }
+  }
+  let state = load();
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); }
+    catch { console.warn('Speichern im Browser nicht möglich'); }
+  }
+
+  // ---------- Hilfsfunktionen ----------
+  function fmtClock(ms) {
+    const s = Math.max(0, Math.floor(ms / 1000));
+    return Math.floor(s / 3600) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
+  }
+  function fmtMin(ms) {
+    const m = Math.round(ms / 60000);
+    if (ms > 0 && m === 0) return '< 1 min';
+    if (m < 60) return m + ' min';
+    return Math.floor(m / 60) + ' h ' + pad(m % 60) + ' min';
+  }
+  function fmtShort(ms) {
+    const m = Math.round(ms / 60000);
+    if (m < 60) return m + 'm';
+    return (m / 60).toFixed(1).replace('.', ',') + 'h';
+  }
+  function fmtTime(ts) { const d = new Date(ts); return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function hm(str) { const [h, m] = (str || '00:00').split(':').map(Number); return (h * 60 + m) * 60000; }
+  const nightEnabled = () => state.settings.nightFrom && state.settings.nightFrom !== state.settings.nightUntil;
+  // Bildschirmfreie Nacht, die am Abend des Tages `key` beginnt
+  function nightOf(key) {
+    const f = hm(state.settings.nightFrom), u = hm(state.settings.nightUntil);
+    const a = dayStart(key) + f;
+    const b = u <= f ? dayStart(addDays(key, 1)) + u : dayStart(key) + u;
+    return [a, b];
+  }
+  // Die gerade laufende Nacht – oder, falls noch nicht begonnen, die von heute Abend
+  function currentNight(now = Date.now()) {
+    const today = dayKey(new Date(now));
+    const last = nightOf(addDays(today, -1));
+    return now < last[1] ? last : nightOf(today);
+  }
+  const inNight = (now = Date.now()) => { if (!nightEnabled()) return false; const [a, b] = currentNight(now); return now >= a && now < b; };
+  // Bildschirmzeit innerhalb eines Zeitraums
+  function usedBetween(a, b, now = Date.now()) {
+    const all = state.sessions.map(s => [s.start, s.end]);
+    if (state.running) all.push([state.running.start, now]);
+    return all.reduce((t, [s, e]) => t + Math.max(0, Math.min(e, b) - Math.max(s, a)), 0);
+  }
+
+  // Bildschirmzeit an einem Tag (Sitzungen über Mitternacht werden korrekt aufgeteilt)
+  function screenMsOn(key, now = Date.now()) {
+    const a = dayStart(key), b = dayStart(addDays(key, 1));
+    let total = 0;
+    const all = state.sessions.map(s => [s.start, s.end]);
+    if (state.running) all.push([state.running.start, now]);
+    for (const [s, e] of all) total += Math.max(0, Math.min(e, b) - Math.max(s, a));
+    return total;
+  }
+  function goalsFor(key) {
+    return state.goals.filter(g =>
+      g.daily ? (g.from <= key && (!g.until || key < g.until)) : g.date === key
+    );
+  }
+
+  // ---------- Timer ----------
+  const activityInput = $('activity');
+  const toggleBtn = $('toggle');
+
+  function startTimer() {
+    const activity = activityInput.value.trim();
+    if (!activity) { activityInput.focus(); return; }
+    const now = Date.now(), today = dayKey(new Date());
+    if (inNight(now)) {
+      const ok = confirm(
+        `Es ist ${fmtTime(now)} – ab ${state.settings.nightFrom} Uhr wolltest du keinen Bildschirm mehr nutzen.\n\nWillst du trotzdem starten?`
+      );
+      if (!ok) return;
+    }
+    state.running = { activity, start: now };
+    activityInput.value = '';
+    save(); render();
+  }
+  function stopTimer() {
+    if (!state.running) return;
+    const end = Date.now();
+    if (end - state.running.start >= 1000) {
+      state.sessions.push({ id: uid(), activity: state.running.activity, start: state.running.start, end });
+    }
+    state.running = null;
+    save(); render();
+  }
+  toggleBtn.addEventListener('click', () => state.running ? stopTimer() : startTimer());
+  activityInput.addEventListener('input', () => { toggleBtn.disabled = !activityInput.value.trim(); });
+  activityInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') startTimer(); });
+
+  // ---------- Ziele ----------
+  $('goal-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const text = $('goal-input').value.trim();
+    if (!text) return;
+    const today = dayKey(new Date());
+    const daily = $('goal-daily').checked;
+    state.goals.push(daily ? { id: uid(), text, daily: true, from: today } : { id: uid(), text, daily: false, date: today });
+    $('goal-input').value = '';
+    save(); render();
+  });
+
+  function toggleGoal(id, val) {
+    const today = dayKey(new Date());
+    state.checks[today] = state.checks[today] || {};
+    if (val) state.checks[today][id] = true; else delete state.checks[today][id];
+    save(); render();
+  }
+  function removeGoal(id) {
+    const g = state.goals.find(x => x.id === id);
+    if (!g) return;
+    if (!confirm(`Ziel „${g.text}“ entfernen?` + (g.daily ? '\n(Frühere Tage bleiben in der Statistik.)' : ''))) return;
+    const today = dayKey(new Date());
+    if (g.daily && g.from < today) g.until = today;          // Verlauf behalten
+    else state.goals = state.goals.filter(x => x.id !== id);
+    save(); render();
+  }
+  function removeSession(id) {
+    const s = state.sessions.find(x => x.id === id);
+    if (!s || !confirm(`Eintrag „${s.activity}“ (${fmtMin(s.end - s.start)}) löschen?`)) return;
+    state.sessions = state.sessions.filter(x => x.id !== id);
+    save(); render();
+  }
+
+  // ---------- Jahres- & Wochenziele ----------
+  const yearKey = () => String(new Date().getFullYear());
+  const weekKey = () => isoWeek(new Date()).key;
+  function planList(kind) {
+    const map = kind === 'year' ? state.yearGoals : state.weekGoals;
+    const k = kind === 'year' ? yearKey() : weekKey();
+    return (map[k] = map[k] || []);
+  }
+  for (const kind of ['year', 'week']) {
+    $(kind + '-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const inp = $(kind + '-input');
+      const text = inp.value.trim();
+      if (!text) return;
+      planList(kind).push({ id: uid(), text, done: false });
+      inp.value = '';
+      save(); render();
+    });
+  }
+  $('copy-week').addEventListener('click', () => {
+    const prev = state.weekGoals[isoWeek(new Date(Date.now() - 7 * 86400000)).key] || [];
+    const list = planList('week');
+    for (const g of prev) if (!g.done) list.push({ id: uid(), text: g.text, done: false });
+    save(); render();
+  });
+
+  // ---------- Einstellungen ----------
+  $('set-from').addEventListener('change', (e) => { state.settings.nightFrom = e.target.value; save(); render(); });
+  $('set-until').addEventListener('change', (e) => { state.settings.nightUntil = e.target.value || '00:00'; save(); render(); });
+  $('set-limit').addEventListener('change', (e) => { state.settings.dailyLimitMin = Math.max(0, Number(e.target.value) || 0); save(); render(); });
+  $('set-chips').addEventListener('change', (e) => {
+    state.settings.chips = e.target.value.split(',').map(s => s.trim()).filter(Boolean);
+    save(); render();
+  });
+  $('export').addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'mein-tag-' + dayKey(new Date()) + '.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+  $('import').addEventListener('click', () => $('import-file').click());
+  $('import-file').addEventListener('change', async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const data = JSON.parse(await file.text());
+      if (!Array.isArray(data.goals) || !Array.isArray(data.sessions)) throw new Error();
+      if (!confirm('Aktuelle Daten durch die Datei ersetzen?')) return;
+      const def = defaults();
+      state = { ...def, ...data, settings: { ...def.settings, ...(data.settings || {}) } };
+      save(); render();
+    } catch { alert('Die Datei konnte nicht gelesen werden.'); }
+    e.target.value = '';
+  });
+
+  // ---------- Anzeige ----------
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const WEEKDAYS = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+  function renderClock() {
+    const now = Date.now(), today = dayKey(new Date());
+    const total = screenMsOn(today, now);
+    const limitMs = state.settings.dailyLimitMin * 60000;
+
+    if (state.running) {
+      const elapsed = now - state.running.start;
+      $('clock').textContent = fmtClock(elapsed);
+      document.title = '▶ ' + fmtClock(elapsed) + ' · ' + state.running.activity;
+    } else {
+      $('clock').textContent = fmtClock(0);
+      document.title = 'Mein Tag';
+    }
+    $('total-today').textContent = fmtMin(total) + (limitMs ? ' / ' + fmtMin(limitMs) : '');
+    const bar = $('limit-bar');
+    bar.style.display = limitMs ? '' : 'none';
+    if (limitMs) {
+      bar.firstElementChild.style.width = Math.min(100, (total / limitMs) * 100) + '%';
+      bar.classList.toggle('over', total > limitMs);
+    }
+
+    // Hinweis Bildschirmfrei / Limit
+    const banner = $('screenfree-banner');
+    const { nightFrom: from, nightUntil: until } = state.settings;
+    let html = '';
+    if (nightEnabled()) {
+      const [a, b] = currentNight(now);
+      if (now >= a) {
+        const used = usedBetween(a, b, now);
+        html = used > 0
+          ? `<div class="banner bad">Bildschirmfreie Zeit seit ${from} Uhr – schon ${fmtMin(used)} am Bildschirm. Zeit aufzuhören.</div>`
+          : `<div class="banner warn">Ab ${from} Uhr ist bildschirmfrei – leg das Gerät weg. Gute Nacht!</div>`;
+      } else if (a - now <= 60 * 60000) {
+        html = `<div class="banner warn">Noch ${fmtMin(a - now)} bis zur bildschirmfreien Zeit (ab ${from} Uhr).</div>`;
+      } else {
+        const [la, lb] = nightOf(addDays(today, -1));
+        const used = usedBetween(la, lb, now);
+        html = used > 0
+          ? `<div class="banner bad">Letzte Nacht ${fmtMin(used)} nach ${from} Uhr am Bildschirm.</div>`
+          : `<div class="banner ok">Letzte Nacht nach ${from} Uhr bildschirmfrei ✓</div>`;
+      }
+    }
+    if (limitMs && total > limitMs) html += `<div class="banner bad">Tageslimit überschritten um ${fmtMin(total - limitMs)}.</div>`;
+    if (banner.innerHTML !== html) banner.innerHTML = html;
+  }
+
+  function render() {
+    const today = dayKey(new Date());
+    const now = new Date();
+    const h = now.getHours();
+    $('hello').textContent = h < 5 ? 'Gute Nacht' : h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend';
+
+    // Jahres- & Wochenziele
+    $('year-label').textContent = yearKey();
+    $('week-label').textContent = 'KW ' + isoWeek(now).w + ' · ' + weekRange(now);
+    for (const kind of ['year', 'week']) {
+      const ul = $(kind + '-goals');
+      ul.textContent = '';
+      const arr = planList(kind);
+      for (const g of arr) {
+        const li = el('li', 'goal' + (g.done ? ' done' : ''));
+        const cb = el('input'); cb.type = 'checkbox'; cb.checked = g.done; cb.id = 'p-' + g.id;
+        cb.onchange = () => { g.done = cb.checked; save(); render(); };
+        const lab = el('label', 'grow', g.text); lab.htmlFor = cb.id; lab.style.cursor = 'pointer';
+        const x = el('button', 'x', '×'); x.title = 'Entfernen';
+        x.onclick = () => {
+          if (!confirm(`„${g.text}“ entfernen?`)) return;
+          const i = arr.indexOf(g); if (i >= 0) arr.splice(i, 1);
+          save(); render();
+        };
+        li.append(cb, lab, x);
+        ul.append(li);
+      }
+      if (!arr.length) ul.append(el('li', 'empty', kind === 'year' ? 'Was willst du dieses Jahr erreichen?' : 'Was nimmst du dir diese Woche vor?'));
+    }
+    const prevWeek = state.weekGoals[isoWeek(new Date(Date.now() - 7 * 86400000)).key] || [];
+    const openPrev = prevWeek.filter(g => !g.done).length;
+    const cw = $('copy-week');
+    cw.hidden = !(planList('week').length === 0 && openPrev > 0);
+    cw.textContent = openPrev + (openPrev === 1 ? ' offenes Ziel' : ' offene Ziele') + ' von letzter Woche übernehmen';
+    $('today-label').textContent = now.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+    $('limit-label').textContent = state.settings.dailyLimitMin ? 'Limit ' + fmtMin(state.settings.dailyLimitMin * 60000) : '';
+
+    // Timer-Zustand
+    const running = !!state.running;
+    $('start-area').style.display = running ? 'none' : '';
+    toggleBtn.textContent = running ? 'Stopp' : 'Start';
+    toggleBtn.classList.toggle('stop', running);
+    toggleBtn.disabled = !running && !activityInput.value.trim();
+    const nd = $('now-doing');
+    nd.textContent = '';
+    if (running) { nd.append('Läuft seit ' + fmtTime(state.running.start) + ': '); nd.append(el('b', null, state.running.activity)); }
+    else nd.textContent = 'Kein Timer läuft';
+    $('hint').textContent = running ? 'Wenn du fertig bist: Stopp drücken.' : 'Erst eintragen, was du vorhast – dann starten.';
+
+    // Chips
+    const chips = $('chips');
+    chips.textContent = '';
+    for (const c of state.settings.chips) {
+      const b = el('button', 'chip', c);
+      b.type = 'button';
+      b.onclick = () => { activityInput.value = c; toggleBtn.disabled = false; activityInput.focus(); };
+      chips.append(b);
+    }
+
+    // Sitzungen heute
+    const list = $('sessions');
+    list.textContent = '';
+    const a = dayStart(today), b = dayStart(addDays(today, 1));
+    const todays = state.sessions.filter(s => s.start < b && s.end > a).sort((x, y) => y.start - x.start);
+    if (state.running) {
+      const li = el('li');
+      li.append(el('div', 'grow', '▶ ' + state.running.activity));
+      li.append(el('span', 'meta', fmtTime(state.running.start) + ' – läuft'));
+      list.append(li);
+    }
+    for (const s of todays) {
+      const li = el('li');
+      li.append(el('div', 'grow', s.activity));
+      li.append(el('span', 'meta', fmtTime(s.start) + '–' + fmtTime(s.end) + ' · ' + fmtMin(s.end - s.start)));
+      const x = el('button', 'x', '×'); x.title = 'Löschen'; x.onclick = () => removeSession(s.id);
+      li.append(x);
+      list.append(li);
+    }
+    if (!todays.length && !state.running) list.append(el('li', 'empty', 'Noch nichts – gut so.'));
+    $('session-count').textContent = todays.length ? todays.length + (todays.length === 1 ? ' Eintrag' : ' Einträge') : '';
+
+    // Ziele
+    const gl = $('goals');
+    gl.textContent = '';
+    const goals = goalsFor(today);
+    const checks = state.checks[today] || {};
+    for (const g of goals) {
+      const done = !!checks[g.id];
+      const li = el('li', 'goal' + (done ? ' done' : ''));
+      const cb = el('input'); cb.type = 'checkbox'; cb.checked = done; cb.onchange = () => toggleGoal(g.id, cb.checked);
+      const id = 'g-' + g.id; cb.id = id;
+      const lab = el('label', 'grow', g.text); lab.htmlFor = id; lab.style.cursor = 'pointer';
+      if (!g.daily) lab.append(el('span', 'tag', 'nur heute'));
+      li.append(cb, lab);
+      const x = el('button', 'x', '×'); x.title = 'Ziel entfernen'; x.onclick = () => removeGoal(g.id);
+      li.append(x);
+      gl.append(li);
+    }
+    if (!goals.length) gl.append(el('li', 'empty', 'Noch keine Ziele für heute.'));
+    const nDone = goals.filter(g => checks[g.id]).length;
+    $('goal-progress').textContent = goals.length ? nDone + ' / ' + goals.length + ' erreicht' : '';
+
+    // Woche
+    const week = $('week');
+    week.textContent = '';
+    const days = [];
+    for (let i = 6; i >= 0; i--) days.push(addDays(today, -i));
+    const vals = days.map(k => screenMsOn(k));
+    const limitMs = state.settings.dailyLimitMin * 60000;
+    const max = Math.max(limitMs, ...vals, 60 * 60000);
+    days.forEach((k, i) => {
+      const d = el('div', 'day' + (k === today ? ' today' : ''));
+      const col = el('div', 'col');
+      const fill = el('div', 'fill' + (limitMs && vals[i] > limitMs ? ' over' : ''));
+      fill.style.height = Math.max(2, (vals[i] / max) * 100) + '%';
+      col.append(fill);
+      const gs = goalsFor(k), c = state.checks[k] || {};
+      const done = gs.filter(g => c[g.id]).length;
+      d.append(col, el('div', 'val', vals[i] ? fmtShort(vals[i]) : '–'));
+      d.append(el('div', 'dots', gs.length ? done + '/' + gs.length + ' ✓' : ''));
+      d.append(el('div', 'lbl', WEEKDAYS[new Date(dayStart(k)).getDay()] + ' ' + Number(k.slice(8)) + '.'));
+      d.title = k + ': ' + fmtMin(vals[i]) + ' Bildschirm, ' + done + '/' + gs.length + ' Ziele';
+      week.append(d);
+    });
+
+    // Einstellungen-Felder
+    if (document.activeElement !== $('set-from')) $('set-from').value = state.settings.nightFrom;
+    if (document.activeElement !== $('set-until')) $('set-until').value = state.settings.nightUntil;
+    if (document.activeElement !== $('set-limit')) $('set-limit').value = state.settings.dailyLimitMin;
+    if (document.activeElement !== $('set-chips')) $('set-chips').value = state.settings.chips.join(', ');
+
+    renderClock();
+  }
+
+  // Änderungen aus anderen Tabs übernehmen
+  window.addEventListener('storage', (e) => { if (e.key === KEY) { state = load(); render(); } });
+
+  let lastDay = dayKey(new Date());
+  setInterval(() => {
+    const d = dayKey(new Date());
+    if (d !== lastDay) { lastDay = d; render(); } else renderClock();
+  }, 1000);
+
+  render();
+})();
+</script>
+</body>
+</html>
